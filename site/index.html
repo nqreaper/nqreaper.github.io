@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<title>NQ Reaper 5 – Monitor rynkowy</title>
+<meta name="description" content="Darmowy monitor rynkowy po polsku: kalendarz makro z wynikami i reakcją złota oraz Nasdaq, sesje na żywo, Fear &amp; Greed. Dane informacyjne.">
+<meta name="theme-color" content="#121017">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NQ Reaper 5 – Monitor rynkowy">
+<meta property="og:description" content="Kalendarz makro z wynikami i reakcją złota oraz NQ, sesje na żywo, Fear &amp; Greed. Czas polski.">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="NQ Reaper 5">
+<meta name="application-name" content="NQ Reaper 5">
+<link rel="preload" href="assets/fonts/lato-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+<header class="top">
+  <div class="wrap">
+    <div class="hrow">
+      <div class="logo" aria-hidden="true"><svg width="38" height="42" viewBox="0 0 38 42"><path d="M19 2.5l15.5 9v18L19 38.5l-15.5-9v-18z" fill="#2a1f33" stroke="#ff4d5e" stroke-width="3" stroke-linejoin="round"/><path d="M11 13.5c6.5-2.6 13.4-1.2 17 3.4-4.8-1.7-9.6-1.2-13.2 1.3z" fill="#ff4d5e"/><path d="M15.2 17.6l5.6 13.2" stroke="#ff4d5e" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+      <div><h1>NQ Reaper 5</h1><div class="brand-sub">Monitor rynkowy / wersja darmowa</div></div>
+      <div class="sp"></div>
+      <div class="hsub" id="gen" role="status" aria-live="polite">Ładowanie danych…</div>
+      <button class="btn" id="theme" type="button" aria-label="Przełącz motyw jasny/ciemny">◐ <span class="lbl">Motyw</span></button>
+    </div>
+    <div class="macro" id="macro" aria-label="Pasek makro"></div>
+    <nav class="tabs" id="tabs" aria-label="Sekcje">
+      <a href="#nazywo" data-t="nazywo">Na żywo</a>
+      <a href="#przeglad" data-t="przeglad" data-lock="1">Przegląd</a>
+      <a href="#ceny" data-t="ceny" data-lock="1">Ceny</a>
+      <a href="#rynki" data-t="rynki" data-lock="1">Rynki</a>
+      <a href="#makro" data-t="makro" data-lock="1">Makro</a>
+      <a href="#wyniki" data-t="wyniki" data-lock="1">Wyniki</a>
+      <a href="#insiderzy" data-t="insiderzy" data-lock="1">Insiderzy</a>
+      <a href="#newsy" data-t="newsy" data-lock="1">Newsy</a>
+      <a href="#kalendarz" data-t="kalendarz" data-lock="1">Kalendarz</a>
+      <a href="#sentyment" data-t="sentyment" data-lock="1">Sentyment</a>
+      <a href="#etf" data-t="etf" data-lock="1">ETF</a>
+      <a href="#kalkulator" data-t="kalkulator" data-lock="1">Kalkulator</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="pane" id="nazywo">
+    <div class="kicker"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></span>00 / Na żywo</div><h2>Kalendarz, sesje i sentyment</h2>
+    <p class="lead">Publikacje makro z wynikami i reakcją złota oraz Nasdaq, linia sesji na żywo i Fear &amp; Greed. Wszystkie godziny w czasie polskim.</p>
+    <div class="banner" id="dataErr" role="alert" hidden>Dane chwilowo niedostępne. Linia sesji działa dalej, a dane wrócą przy kolejnej aktualizacji.</div>
+
+    <div class="card pad-l">
+      <div class="tlhead"><h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Linia dnia – sesje (czas polski)</h3>
+        <label class="switch"><input type="checkbox" id="sydToggle"> Pokaż Sydney</label></div>
+      <div id="sessions" aria-describedby="sessMeta"></div>
+      <div class="sessmeta" id="sessMeta" aria-live="polite"></div>
+      <div class="src">Godziny liczone ze stref IANA (Australia/Sydney, Asia/Tokyo, Asia/Hong_Kong, Europe/London, America/New_York), więc czas letni i zimowy zmienia się automatycznie. Sesje forex: Sydney 7–16, Tokio 9–18, Azja = Tokio otwarcie → Hongkong zamknięcie (17:00), Londyn 8–17, Nowy Jork 8–17 czasu lokalnego; przerywana ramka = sesja akcji USA 9:30–16:00 ET.</div>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="card pad-l" id="fg"><h3>Fear &amp; Greed – akcje USA</h3><div class="empty"><span class="skel"></span></div></div>
+      <div class="card pad-l"><h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>Najbliższe ważne publikacje</h3><ul class="nextlist" id="nextList"><li class="empty"><span class="skel"></span></li></ul></div>
+    </div>
+
+    <div class="card pad-l mt">
+      <h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M14 7h5v5"/></svg></span>Wyniki z ostatnich 24 h i reakcja rynku</h3>
+      <p class="small">Wynik vs prognoza oraz zmiana złota (kontrakt GC) i Nasdaq 100 (kontrakt NQ) 5, 15 i 60 minut po publikacji, względem ceny z minuty publikacji. Siła = zmiana 15 min w porównaniu z typowym ruchem 15-minutowym z ostatnich 5 dni. Wpis znika z tej listy 24 h po publikacji.</p>
+      <div id="results"><div class="empty"><span class="skel"></span></div></div>
+    </div>
+
+    <div class="card pad-l mt">
+      <div class="sectionhead"><h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><span id="calTitle">Kalendarz tygodnia</span></h3></div>
+      <div class="filters" id="impF" role="group" aria-label="Ważność"></div>
+      <div class="filters" id="curF" role="group" aria-label="Waluty"></div>
+      <div id="calendar"><div class="empty"><span class="skel"></span></div></div>
+      <details class="arch" id="archWrap" hidden><summary>Archiwum tygodnia (opublikowane wcześniej niż 24 h temu)</summary><div id="archive"></div></details>
+      <div class="src" id="calSrc"></div>
+    </div>
+  </section>
+
+  <section class="pane" id="przeglad" data-k="01 / Przegląd" data-h="Przegląd dnia" data-l="Najważniejsze liczby i automatyczne podsumowanie. Bez rekomendacji – tylko stan rynku."></section>
+  <section class="pane" id="ceny" data-k="02 / Ceny" data-h="Ceny rynkowe" data-l="Lista popularnych instrumentów z wykresami, RSI, sektory S&amp;P 500 i liderzy Nasdaq 100."></section>
+  <section class="pane" id="rynki" data-k="03 / Rynki" data-h="Rynki świata, kontrakty i Polska" data-l="Indeksy, kontrakty terminowe na indeksy USA, dolar i surowce oraz rynek polski."></section>
+  <section class="pane" id="makro" data-k="04 / Makro i wycena" data-h="Krzywa rentowności, wycena i sezonowość" data-l="Obligacje USA, wycena S&amp;P 500, obsunięcia od szczytów i historyczna sezonowość."></section>
+  <section class="pane" id="wyniki" data-k="05 / Wyniki" data-h="Wyniki kwartalne" data-l="Ostatni raport, porównanie z konsensusem EPS, data kolejnej publikacji i CAPEX Big Tech."></section>
+  <section class="pane" id="insiderzy" data-k="06 / Insiderzy" data-h="Transakcje insiderów" data-l="Formularze SEC Form 4 z ostatnich 90 dni."></section>
+  <section class="pane" id="newsy" data-k="07 / Newsy" data-h="Newsy" data-l="Nagłówki z rynków, gospodarki i krypto po polsku."></section>
+  <section class="pane" id="kalendarz" data-k="08 / Kalendarz" data-h="Kalendarz wydarzeń" data-l="Dane makro USA, wyniki spółek, decyzje FOMC i ważne publikacje na kolejne miesiące."></section>
+  <section class="pane" id="sentyment" data-k="09 / Sentyment" data-h="Sentyment i Bitcoin on-chain" data-l="Wskaźniki strachu i chciwości, dane sieci Bitcoin oraz historyczne zwroty."></section>
+  <section class="pane" id="etf" data-k="10 / ETF" data-h="ETF-y dla długoterminowych" data-l="Popularne fundusze indeksowe USA i UCITS: zwroty i CAGR."></section>
+  <section class="pane" id="kalkulator" data-k="11 / Kalkulator" data-h="Kalkulator DCA i procentu składanego" data-l="Procent składany i DCA na prawdziwej historii S&amp;P 500."></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="disc"><b class="down">Treści mają charakter wyłącznie informacyjny i edukacyjny.</b> Nie stanowią porady inwestycyjnej ani rekomendacji w rozumieniu przepisów prawa. Dane pochodzą z darmowych, publicznych źródeł i mogą być opóźnione, niepełne lub błędne. Decyzje inwestycyjne podejmujesz na własną odpowiedzialność.</p>
+    <p>Strona nie zbiera danych, nie używa cookies ani narzędzi analitycznych. Jedyny zapis w przeglądarce to wybrany motyw i filtry.</p>
+    <details><summary>Źródła danych</summary><p id="srcList">Kalendarz: TradingView (zapasowo Forex Factory). Ceny 1-minutowe: Yahoo Finance (kontrakty GC=F i NQ=F). Fear &amp; Greed: CNN (nieoficjalny publiczny endpoint).</p></details>
+    <div class="fbrand"><span>NQ Reaper 5 / Monitor rynkowy</span><span>Wersja darmowa</span></div>
+  </div>
+</footer>
+</body>
+</html>

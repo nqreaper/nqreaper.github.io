@@ -1,0 +1,90 @@
+name: Aktualizacja danych i publikacja
+
+on:
+  schedule:
+    # Dni robocze: co 15 minut (wyniki publikacji i reakcja rynku)
+    - cron: "7,22,37,52 * * * 1-5"
+    # Weekend: co 2 godziny, w niedzielę wieczorem częściej (nowy tydzień w kalendarzu)
+    - cron: "17 */2 * * 6,0"
+    - cron: "47 16-22 * * 0"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Testy
+        run: |
+          python3 -m unittest discover -s tests -p "test_*.py"
+          node tests/test_sessions.js
+      - id: pages
+        if: ${{ !github.event.repository.private }}
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Pobierz dane
+        env:
+          PREV_DATA_URL: ${{ steps.pages.outputs.base_url && format('{0}/data/data.json', steps.pages.outputs.base_url) || '' }}
+        run: python3 scripts/fetch.py
+      - name: Podsumowanie danych
+        run: |
+          python3 - <<'EOF'
+          import json
+          d = json.load(open("site/data/data.json"))
+          print("status:", json.dumps(d["status"], ensure_ascii=False))
+          c = d.get("calendar") or {}
+          ev = c.get("events") or []
+          print("kalendarz:", c.get("source"), "wydarzeń:", len(ev), "z wynikiem:", sum(1 for e in ev if e.get("actual")))
+          rx = [e for e in ev if e.get("reaction")]
+          print("z reakcją:", len(rx))
+          for e in rx[-3:]:
+              print(" ", e["time"], e["currency"], e["title"][:40], json.dumps(e["reaction"], ensure_ascii=False)[:300])
+          print("fear_greed:", json.dumps(d.get("fear_greed"), ensure_ascii=False)[:200])
+          EOF
+      - name: Przygotuj stronę
+        if: ${{ !github.event.repository.private }}
+        run: |
+          # Pełny adres obrazka podglądu (wymagany przez Discorda)
+          sed -i "s#content=\"og.png\"#content=\"${{ steps.pages.outputs.base_url }}/og.png\"#" site/index.html
+          touch site/.nojekyll
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  keepalive:
+    # GitHub wyłącza harmonogram po 60 dniach bez aktywności w repo
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" > /dev/null || true
