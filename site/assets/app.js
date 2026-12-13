@@ -305,6 +305,73 @@
   function saveFilters() { store("nqr_f", JSON.stringify({ imp: S.imp, cur: S.cur })); }
   function renderData() { renderFG(); renderCalendar(); renderResults(); renderNext(); renderMacro(); }
 
+
+  // ------------------------------------------------ kalkulator pozycji
+  // pv = wartość 1 punktu ceny dla 1 kontraktu/lota (USD), tick = minimalny krok ceny.
+  var INSTR = [
+    { id: "NQ", name: "NQ (20 $/pkt)", pv: 20, tick: 0.25, unit: "kontr." },
+    { id: "MNQ", name: "MNQ (2 $/pkt)", pv: 2, tick: 0.25, unit: "kontr." },
+    { id: "ES", name: "ES (50 $/pkt)", pv: 50, tick: 0.25, unit: "kontr." },
+    { id: "MES", name: "MES (5 $/pkt)", pv: 5, tick: 0.25, unit: "kontr." },
+    { id: "GC", name: "GC złoto (100 $/pkt)", pv: 100, tick: 0.1, unit: "kontr." },
+    { id: "MGC", name: "MGC złoto (10 $/pkt)", pv: 10, tick: 0.1, unit: "kontr." },
+    { id: "XAU", name: "XAU/USD lot 100 oz", pv: 100, tick: 0.01, unit: "lot", step: 0.01 },
+    { id: "CUSTOM", name: "Własny instrument", pv: 1, tick: 0.01, unit: "szt.", step: 1 }
+  ];
+  function positionSize(o) {
+    // o: {capital, mode:'pct'|'usd', risk, pv, tick, step, entry, sl, tp}
+    var r = { ok: false };
+    if (!(o.capital > 0)) return { err: "Podaj kapitał większy od zera." };
+    if (!(o.risk > 0)) return { err: "Podaj ryzyko większe od zera." };
+    if (!(o.pv > 0)) return { err: "Podaj wartość punktu większą od zera." };
+    if (!isFinite(o.entry) || !isFinite(o.sl)) return { err: "Wpisz cenę wejścia i stop loss." };
+    var dist = Math.abs(o.entry - o.sl);
+    if (!(dist > 0)) return { err: "Stop loss musi być różny od ceny wejścia." };
+    var budget = o.mode === "usd" ? o.risk : o.capital * o.risk / 100;
+    if (budget > o.capital) return { err: "Ryzyko jest większe niż cały kapitał." };
+    var step = o.step || 1, perUnit = dist * o.pv;
+    var qty = Math.floor(budget / perUnit / step + 1e-9) * step;
+    qty = Math.round(qty * 100) / 100;
+    r = { ok: true, long: o.sl < o.entry, dist: dist, ticks: o.tick ? Math.round(dist / o.tick) : null, budget: budget, perUnit: perUnit, qty: qty, risk: qty * perUnit };
+    r.riskPct = r.risk / o.capital * 100;
+    if (isFinite(o.tp) && o.tp !== o.entry) {
+      var right = r.long ? o.tp > o.entry : o.tp < o.entry;
+      if (!right) r.tpWarn = "Take profit jest po złej stronie ceny wejścia.";
+      else { r.rr = Math.abs(o.tp - o.entry) / dist; r.reward = qty * Math.abs(o.tp - o.entry) * o.pv; }
+    }
+    return r;
+  }
+  function usd(x) { return nf(x, x >= 1000 ? 0 : 2) + " $"; }
+  function psVal(id) { var v = $(id).value.trim().replace(",", "."); return v === "" ? NaN : Number(v); }
+  function renderPS() {
+    var inst = INSTR.filter(function (i) { return i.id === $("psInst").value; })[0] || INSTR[0];
+    var custom = inst.id === "CUSTOM";
+    $("psPvWrap").hidden = !custom;
+    $("psRiskLab").textContent = $("psMode").value === "usd" ? "Ryzyko na transakcję (USD)" : "Ryzyko na transakcję (%)";
+    var r = positionSize({ capital: psVal("psCap"), mode: $("psMode").value, risk: psVal("psRisk"), pv: custom ? psVal("psPv") : inst.pv, tick: inst.tick, step: inst.step, entry: psVal("psEntry"), sl: psVal("psSL"), tp: psVal("psTP") });
+    var msg = $("psMsg");
+    if (!r.ok) {
+      msg.hidden = false; msg.className = "banner info mt"; msg.textContent = r.err; $("psOut").innerHTML = ""; $("psNote").textContent = ""; return;
+    }
+    var warn = r.qty <= 0 ? "Ryzyko na 1 " + inst.unit + " (" + usd(r.perUnit) + ") przekracza Twój budżet ryzyka (" + usd(r.budget) + "). Zmniejsz stop, zwiększ ryzyko albo wybierz mniejszy instrument (np. mikro)." : r.tpWarn || "";
+    msg.hidden = !warn; msg.className = "banner mt"; msg.textContent = warn;
+    function tile(l, v, sub, c) { return '<div class="card"><div class="lab">' + esc(l) + '</div><div class="mid num' + (c ? " " + c : "") + '">' + v + "</div>" + (sub ? '<div class="small">' + sub + "</div>" : "") + "</div>"; }
+    var o = tile("Pozycja", nf(r.qty, inst.step && inst.step < 1 ? 2 : 0) + " " + inst.unit, r.long ? "kierunek: long (kupno)" : "kierunek: short (sprzedaż)");
+    o += tile("Ryzyko na stopie", usd(r.risk), nf(r.riskPct, 2) + "% kapitału (budżet " + usd(r.budget) + ")", "down");
+    o += tile("Dystans do SL", nf(r.dist, r.dist < 10 ? 2 : 1) + " pkt", r.ticks != null ? r.ticks + " ticków" : "");
+    o += tile("Ryzyko na 1 " + inst.unit, usd(r.perUnit), "wartość punktu: " + usd(custom ? psVal("psPv") : inst.pv));
+    o += r.rr != null ? tile("Zysk na TP", usd(r.reward), "R:R = 1 : " + nf(r.rr, 2), "up") : tile("Zysk na TP", "–", "podaj take profit, by policzyć R:R");
+    $("psOut").innerHTML = o;
+    $("psNote").textContent = "Wartości punktu wg specyfikacji CME (NQ 20 $, MNQ 2 $, ES 50 $, MES 5 $, GC 100 $, MGC 10 $) i typowego lota CFD XAU/USD = 100 oz. U brokera CFD wartość lota może być inna – wtedy wybierz „Własny”. Bez prowizji, poślizgu i depozytu. Liczba zaokrąglona w dół, żeby nie przekroczyć ryzyka.";
+  }
+  function initPS() {
+    $("psInst").innerHTML = INSTR.map(function (i) { return '<option value="' + i.id + '">' + esc(i.name) + "</option>"; }).join("");
+    $("psForm").addEventListener("input", renderPS);
+    $("psForm").addEventListener("change", renderPS);
+    $("psForm").addEventListener("submit", function (e) { e.preventDefault(); });
+    renderPS();
+  }
+
   // ------------------------------------------------- zablokowane kafelki
   var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -462,7 +529,7 @@
     });
     window.addEventListener("hashchange", function () { showTab(); window.scrollTo(0, 0); renderSessions(); });
     var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(renderSessions, 150); });
-    buildLocked(); showTab(); renderMacro(); renderSessions(); setGen();
+    buildLocked(); showTab(); renderMacro(); renderSessions(); setGen(); initPS();
     load();
     // Znacznik TERAZ i liczniki – co 20 s, bez przeładowania strony.
     setInterval(function () {
@@ -477,5 +544,5 @@
   }
 
   // Eksport do testów (Node).
-  if (typeof module !== "undefined") module.exports = { zoned: zoned, tzOffset: tzOffset, sessionIntervals: sessionIntervals, overlaps: overlaps, SESS: SESS, displayWeek: displayWeek, wkClosed: wkClosed };
+  if (typeof module !== "undefined") module.exports = { positionSize: positionSize, INSTR: INSTR, zoned: zoned, tzOffset: tzOffset, sessionIntervals: sessionIntervals, overlaps: overlaps, SESS: SESS, displayWeek: displayWeek, wkClosed: wkClosed };
 })();

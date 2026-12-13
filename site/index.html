@@ -72,6 +72,24 @@
       <div class="card pad-l"><h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>Najbliższe ważne publikacje</h3><ul class="nextlist" id="nextList"><li class="empty"><span class="skel"></span></li></ul></div>
     </div>
 
+    <div class="card pad-l mt" id="psCard">
+      <h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/></svg></span>Kalkulator pozycji i ryzyka</h3>
+      <p class="small">Ile kontraktów (lotów) możesz otworzyć, żeby strata na stop lossie nie przekroczyła założonego ryzyka. Liczone w Twojej przeglądarce – nic nie jest zapisywane ani wysyłane.</p>
+      <form class="calc" id="psForm" autocomplete="off" novalidate>
+        <div><label for="psCap">Kapitał konta (USD)</label><input id="psCap" type="number" inputmode="decimal" min="0" step="any" value="10000"></div>
+        <div><label for="psMode">Ryzyko liczone jako</label><select id="psMode"><option value="pct">% kapitału</option><option value="usd">kwota (USD)</option></select></div>
+        <div><label for="psRisk" id="psRiskLab">Ryzyko na transakcję (%)</label><input id="psRisk" type="number" inputmode="decimal" min="0" step="any" value="1"></div>
+        <div><label for="psInst">Instrument</label><select id="psInst"></select></div>
+        <div id="psPvWrap" hidden><label for="psPv">Wartość 1 punktu (USD)</label><input id="psPv" type="number" inputmode="decimal" min="0" step="any" value="1"></div>
+        <div><label for="psEntry">Cena wejścia</label><input id="psEntry" type="number" inputmode="decimal" step="any" placeholder="np. 21500"></div>
+        <div><label for="psSL">Stop loss</label><input id="psSL" type="number" inputmode="decimal" step="any" placeholder="np. 21470"></div>
+        <div><label for="psTP">Take profit (opcjonalnie)</label><input id="psTP" type="number" inputmode="decimal" step="any" placeholder="np. 21590"></div>
+      </form>
+      <div class="banner mt" id="psMsg" role="status" aria-live="polite" hidden></div>
+      <div class="grid g5 mt" id="psOut" aria-live="polite"></div>
+      <div class="src" id="psNote"></div>
+    </div>
+
     <div class="card pad-l mt">
       <h3><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M14 7h5v5"/></svg></span>Wyniki z ostatnich 24 h i reakcja rynku</h3>
       <p class="small">Wynik vs prognoza oraz zmiana złota (kontrakt GC) i Nasdaq 100 (kontrakt NQ) 5, 15 i 60 minut po publikacji, względem ceny z minuty publikacji. Siła = zmiana 15 min w porównaniu z typowym ruchem 15-minutowym z ostatnich 5 dni. Wpis znika z tej listy 24 h po publikacji.</p>
