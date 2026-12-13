@@ -3,7 +3,7 @@
   "use strict";
   var TZ = "Europe/Warsaw";
   var BRAND = "NQ Reaper 5";
-  var LOCK_MSG = "Tylko dla członków " + BRAND;
+  var LOCK_MSG = "Tylko dla członków Black Ops";
   var DATA_URL = "data/data.json";
   var DAY_MS = 864e5, H = 36e5, M = 6e4;
   var S = { data: null, dataErr: false, imp: { high: true, medium: true, low: false }, cur: null, syd: false };
